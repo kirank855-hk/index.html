@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PocketFit – Watch-free Tracker</title>
+<meta name="claude:search" content="PocketFit is a mobile health tracker for people without a smartwatch. It counts steps with the phone's motion sensor, measures heart rate by covering the rear camera with a fingertip, and logs sleep hours. Three tabs with progress ring, charts and history, similar to a fitness band companion app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#14171f;--mu:#6b7280;--ln:#e5e7eb;--g:#10b981;--r:#ef4444;--i:#6366f1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1117;--card:#181c25;--tx:#eef0f4;--mu:#98a1b3;--ln:#2a3040;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1117;--card:#181c25;--tx:#eef0f4;--mu:#98a1b3;--ln:#2a3040;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mu);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:14px;color:var(--mu);margin:0 0 10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.tab{display:none}.tab.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 0 8px;font:600 12px system-ui;cursor:pointer}
+nav button span{display:block;font-size:22px}nav button.on{color:var(--tx)}
+.btn{width:100%;border:0;border-radius:14px;padding:14px;font:600 16px system-ui;color:#fff;cursor:pointer;margin-top:12px}
+.btn.g{background:var(--g)}.btn.r{background:var(--r)}.btn.i{background:var(--i)}.btn.o{background:none;color:var(--tx);border:1px solid var(--ln)}
+.ringw{position:relative;width:200px;height:200px;margin:4px auto}
+.ringw svg{transform:rotate(-90deg)}.ringw .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big{font-size:40px;font-weight:700;line-height:1}.mu{color:var(--mu);font-size:13px}
+.row{display:flex;gap:10px}.row>div{flex:1;text-align:center;padding:10px 4px;border-radius:12px;background:var(--bg)}
+.row b{display:block;font-size:18px}
+.chart{display:flex;gap:6px;align-items:flex-end;height:120px;position:relative;margin-top:6px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;color:var(--mu)}
+.bar{width:100%;border-radius:6px 6px 0 0;min-height:2px}
+.gl{position:absolute;left:0;right:0;border-top:1px dashed var(--mu);opacity:.5}
+.cd{font-size:28px;font-weight:700;margin-top:8px;min-height:36px}.pbar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;width:0;background:var(--r);transition:width .2s}
+.vid{width:96px;height:72px;border-radius:12px;object-fit:cover;background:#000;display:none}
+canvas{width:100%;height:90px;display:block;background:var(--bg);border-radius:12px}
+.hist{list-style:none;margin:0;padding:0}.hist li{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--ln);font-size:14px}
+.note{font-size:13px;color:var(--mu);margin:10px 0 0}.msg{min-height:20px;font-size:14px;margin-top:8px}
+input[type=time]{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);width:100%}
+label{font-size:13px;color:var(--mu);flex:1}
+</style></head><body>
+<main>
+<section id="t-steps" class="tab on">
+<h1>Steps</h1><p class="sub">Keep your phone in hand or pocket while you walk.</p>
+<div class="card"><div class="ringw">
+<svg width="200" height="200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--ln)" stroke-width="14"/><circle id="ring" cx="100" cy="100" r="86" fill="none" stroke="var(--g)" stroke-width="14" stroke-linecap="round" stroke-dasharray="540.4" stroke-dashoffset="540.4"/></svg>
+<div class="c"><div class="big" id="sn">0</div><div class="mu" id="sg">of 8,000</div></div></div>
+<div class="row"><div><b id="skm">0</b><span class="mu">km</span></div><div><b id="skc">0</b><span class="mu">kcal</span></div><div><b id="sst">Off</b><span class="mu">status</span></div></div>
+<button class="btn g" id="sbtn">Start counting</button><div class="msg mu" id="smsg"></div>
+<p class="note">Counting works while this page stays open and the screen is on. Your phone can’t share motion data with a page in the background.</p></div>
+<div class="card"><h2>Last 7 days</h2><div class="chart" id="sch"></div></div>
+</section>
+
+<section id="t-heart" class="tab">
+<h1>Heart rate</h1><p class="sub">Cover the rear camera and flash with your fingertip.</p>
+<div class="card" style="text-align:center">
+<div class="big" style="color:var(--r)" id="bpm">--</div><div class="mu">BPM</div>
+<div class="cd" id="cd"></div><div class="pbar"><i id="pb"></i></div>
+<div style="display:flex;justify-content:center;margin:10px 0"><video id="vid" class="vid" muted playsinline></video></div>
+<canvas id="wave" width="400" height="90"></canvas>
+<div class="msg" id="hmsg">Rest for a minute, sit still, then tap start.</div>
+<button class="btn r" id="hbtn">Measure (30 s)</button>
+<p class="note">Press lightly, not hard. Keep your finger still and cover both lens and flash. This is a wellness estimate, not a medical device.</p></div>
+<div class="card"><h2>Recent readings</h2><ul class="hist" id="hh"></ul></div>
+</section>
+
+<section id="t-sleep" class="tab">
+<h1>Sleep</h1><p class="sub">Log your night with one tap.</p>
+<div class="card" style="text-align:center">
+<div class="mu">Last night</div><div class="big" style="color:var(--i)" id="lh">0h 0m</div>
+<div class="msg mu" id="slmsg"></div>
+<button class="btn i" id="slbtn">I’m going to sleep</button>
+<p class="note">Leave the phone on your bed with the page open and it counts your restless movements too.</p></div>
+<div class="card"><h2>Add a night manually</h2><div class="row" style="background:none"><label>Bedtime<input type="time" id="mb" value="23:00"></label><label>Wake up<input type="time" id="mw" value="07:00"></label></div>
+<button class="btn o" id="madd">Add</button></div>
+<div class="card"><h2>Last 7 nights (goal 8h)</h2><div class="chart" id="sleepch"></div><p class="note" id="savg"></p></div>
+</section>
+</main>
+<nav><button data-t="steps" class="on"><span>👟</span>Steps</button><button data-t="heart"><span>❤️</span>Heart</button><button data-t="sleep"><span>🌙</span>Sleep</button></nav>
+<script>
+const $=s=>document.querySelector(s),K="pocketfit1";
+let S={steps:{},hr:[],sleep:[],sl:null,goal:8000,sg:8};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const dk=(d=new Date())=>d.toLocaleDateString("en-CA");
+const days=n=>[...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return d});
+const hm=h=>Math.floor(h)+"h "+Math.round((h%1)*60)+"m";
+const tm=t=>new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button,.tab").forEach(e=>e.classList.remove("on"));
+  b.classList.add("on");$("#t-"+b.dataset.t).classList.add("on");});
+
+function bars(id,vals,goal,color,fmt){
+  const mx=Math.max(goal,...vals,1);
+  $(id).innerHTML=`<div class="gl" style="bottom:calc(${goal/mx*100}% * .8 + 17px)"></div>`+vals.map((v,i)=>
+    `<div class="col"><div style="font-size:10px">${v?fmt(v):""}</div><div class="bar" style="height:${v/mx*80}%;background:${color}"></div>${days(7)[i].toLocaleDateString("en",{weekday:"narrow"})}</div>`).join("");}
+
+function render(){
+  const n=S.steps[dk()]||0;
+  $("#sn").textContent=n.toLocaleString();$("#sg").textContent="of "+S.goal.toLocaleString();
+  $("#ring").style.strokeDashoffset=540.4*(1-Math.min(1,n/S.goal));
+  $("#skm").textContent=(n*0.00075).toFixed(2);$("#skc").textContent=Math.round(n*0.04);
+  bars("#sch",days(7).map(d=>S.steps[dk(d)]||0),S.goal,"var(--g)",v=>v>=1000?(v/1000).toFixed(1)+"k":v);
+  $("#hh").innerHTML=S.hr.slice(-6).reverse().map(r=>`<li><span>${new Date(r.t).toLocaleDateString("en",{month:"short",day:"numeric"})} ${tm(r.t)}</span><b>${r.b} bpm</b></li>`).join("")||`<li><span class="mu">No readings yet</span></li>`;
+  const hrs=days(7).map(d=>S.sleep.filter(e=>e.d==dk(d)).reduce((a,e)=>a+e.h,0));
+  const lh=hrs[6];$("#lh").textContent=hm(lh);
+  bars("#sleepch",hrs,S.sg,"var(--i)",v=>v.toFixed(1));
+  const done=hrs.filter(Boolean);$("#savg").textContent=done.length?"Average "+hm(done.reduce((a,b)=>a+b,0)/done.length)+" across "+done.length+" logged nights.":"No nights logged yet.";
+  if(S.sl){$("#slbtn").textContent="I’m awake";$("#slmsg").textContent="Sleeping since "+tm(S.sl.s)+" · "+hm((Date.now()-S.sl.s)/36e5)+" · "+S.sl.r+" restless moves";}
+  else{$("#slbtn").textContent="I’m going to sleep";$("#slmsg").textContent=lh?(lh>=S.sg-0.5?"Great, you hit your goal.":"A bit under your "+S.sg+"h goal."):"";}
+}
+
+/* ---------- steps + sleep motion ---------- */
+let on=false,base=null,sm=0,prev=0,last=0,lastR=0,wl=null;
+async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(on&&!document.hidden)lock()});
+async function enableMotion(){
+  if(on)return true;
+  try{
+    if(typeof DeviceMotionEvent==="undefined"){$("#smsg").textContent="This browser has no motion sensor.";return false}
+    if(DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=="granted"){$("#smsg").textContent="Motion permission was denied.";return false}}
+  }catch(e){$("#smsg").textContent="Couldn’t access motion sensor. Open this page directly in your phone’s browser.";return false}
+  addEventListener("devicemotion",onMotion);on=true;base=null;lock();return true;
+}
+function stopMotion(){removeEventListener("devicemotion",onMotion);on=false;try{wl&&wl.release()}catch(e){}}
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const m=Math.hypot(a.x,a.y,a.z);if(base===null)base=m;base+=(m-base)*0.02;
+  const d=m-base,s=sm+(d-sm)*0.35,now=Date.now();
+  if(S.sl){if(Math.abs(d)>1.5&&now-lastR>10000){S.sl.r++;lastR=now;save();render()}}
+  else if(prev<=1.0&&s>1.0&&now-last>300){last=now;const k=dk();S.steps[k]=(S.steps[k]||0)+1;save();render()}
+  prev=s;sm=s;
+}
+$("#sbtn").onclick=async()=>{
+  if(on&&!S.sl){stopMotion();$("#sbtn").textContent="Start counting";$("#sst").textContent="Off";return}
+  if(await enableMotion()){$("#sbtn").textContent="Pause";$("#sst").textContent="On";$("#smsg").textContent="Counting. Keep this page open."}
+};
+
+/* ---------- sleep ---------- */
+$("#slbtn").onclick=async()=>{
+  if(!S.sl){S.sl={s:Date.now(),r:0};save();await enableMotion();$("#sst").textContent="Sleep";}
+  else{const h=(Date.now()-S.sl.s)/36e5;if(h>0.05)S.sleep.push({d:dk(),h,r:S.sl.r});S.sl=null;save();stopMotion();$("#sbtn").textContent="Start counting";$("#sst").textContent="Off";}
+  render();
+};
+$("#madd").onclick=()=>{
+  const [bh,bm]=$("#mb").value.split(":").map(Number),[wh,wm]=$("#mw").value.split(":").map(Number);
+  if(isNaN(bh)||isNaN(wh))return;
+  const mins=((wh*60+wm)-(bh*60+bm)+1440)%1440;if(!mins)return;
+  S.sleep.push({d:dk(),h:mins/60,r:null});save();render();
+};
+setInterval(()=>{if(S.sl)render()},30000);
+
+/* ---------- heart rate (camera PPG) ---------- */
+let hrRun=false;
+function calcBpm(sig){
+  const n=sig.length;if(n<200)return null;
+  const v=sig.map(x=>x.v),w=15;
+  const det=v.map((x,i)=>{let a=0,c=0;for(let j=Math.max(0,i-w);j<=Math.min(n-1,i+w);j++){a+=v[j];c++}return x-a/c});
+  const f=det.map((x,i)=>{let a=0,c=0;for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++){a+=det[j];c++}return a/c});
+  const sd=Math.sqrt(f.reduce((a,b)=>a+b*b,0)/n);if(sd<0.05)return null;
+  const pk=[];
+  for(let i=1;i<n-1;i++){
+    if(f[i]>f[i-1]&&f[i]>=f[i+1]&&f[i]>0.4*sd){
+      const t=sig[i].t,l=pk[pk.length-1];
+      if(l&&t-l.t<330){if(f[i]>l.a){l.t=t;l.a=f[i]}}else pk.push({t,a:f[i]});
+    }}
+  const iv=[];for(let i=1;i<pk.length;i++){const g=pk[i].t-pk[i-1].t;if(g>=330&&g<=1500)iv.push(g)}
+  if(iv.length<10)return null;
+  iv.sort((a,b)=>a-b);const b=Math.round(60000/iv[Math.floor(iv.length/2)]);
+  return b>=40&&b<=190?b:null;
+}
+function drawWave(sig){
+  const c=$("#wave"),x=c.getContext("2d"),p=sig.slice(-150).map(s=>s.v);
+  x.clearRect(0,0,c.width,c.height);if(p.length<5)return;
+  const lo=Math.min(...p),hi=Math.max(...p),rg=Math.max(hi-lo,0.5);
+  x.strokeStyle="#ef4444";x.lineWidth=3;x.beginPath();
+  p.forEach((v,i)=>{const X=i/149*c.width,Y=c.height-6-(v-lo)/rg*(c.height-12);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke();
+}
+$("#hbtn").onclick=async()=>{
+  if(hrRun){hrRun=false;return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:160},height:{ideal:120},frameRate:{ideal:30}},audio:false})}
+  catch(e){$("#hmsg").textContent="Camera access is blocked. Allow camera permission, and open this page directly in your phone’s browser.";return}
+  const tr=stream.getVideoTracks()[0];let torch=false;
+  try{await tr.applyConstraints({advanced:[{torch:true}]});torch=true}catch(e){}
+  const v=$("#vid");v.srcObject=stream;v.style.display="block";try{await v.play()}catch(e){}
+  const cv=document.createElement("canvas");cv.width=32;cv.height=24;const cx=cv.getContext("2d",{willReadFrequently:true});
+  let sig=[],t0=performance.now();hrRun=true;$("#hbtn").textContent="Stop";$("#bpm").textContent="--";
+  for(let c=3;c>0&&hrRun;c--){$("#cd").textContent="Get ready… "+c;$("#hmsg").textContent="Place your fingertip over the camera and flash.";await new Promise(r=>setTimeout(r,1000))}
+  if(!hrRun){try{tr.applyConstraints({advanced:[{torch:false}]})}catch(e){}stream.getTracks().forEach(t=>t.stop());v.style.display="none";$("#hbtn").textContent="Measure (30 s)";$("#cd").textContent="";return}
+  t0=performance.now();
+  if(!torch)$("#hmsg").textContent="Flash control isn’t available here. Use a bright room and cover the lens fully.";
+  const T=30000;
+  const iv=setInterval(()=>{
+    if(!hrRun)return end(null,true);
+    const now=performance.now();cx.drawImage(v,0,0,32,24);
+    const d=cx.getImageData(0,0,32,24).data;let r=0,g=0;
+    for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1]}
+    r/=d.length/4;g/=d.length/4;
+    if(!(r>90&&r>g*1.5)){sig=[];t0=now;$("#cd").textContent="Place finger on camera";$("#pb").style.width="0";$("#hmsg").textContent="Cover the camera and flash with your fingertip.";drawWave(sig);return}
+    sig.push({t:now,v:r});drawWave(sig);
+    const left=Math.max(0,Math.ceil((T-(now-t0))/1000));
+    $("#hmsg").textContent="Hold still… "+left+"s";$("#cd").textContent=left+" s";$("#pb").style.width=Math.min(100,(now-t0)/T*100)+"%";
+    if(now-t0>=T)end(calcBpm(sig),false);
+  },33);
+  function end(b,stopped){
+    clearInterval(iv);hrRun=false;
+    try{tr.applyConstraints({advanced:[{torch:false}]})}catch(e){}
+    stream.getTracks().forEach(t=>t.stop());v.style.display="none";$("#hbtn").textContent="Measure (30 s)";
+    $("#cd").textContent="";$("#pb").style.width="0";
+    if(stopped){$("#hmsg").textContent="Stopped.";return}
+    if(b){$("#bpm").textContent=b;S.hr.push({t:Date.now(),b});S.hr=S.hr.slice(-50);save();render();
+      $("#hmsg").textContent=b<60?"Below 60 bpm. Common for fit people at rest.":b<=100?"Within the typical resting range of 60–100 bpm.":"Above 100 bpm. If you were resting, try again after a few calm minutes."}
+    else $("#hmsg").textContent="Couldn’t get a clean reading. Press lightly, stay still and try again.";
+  }
+};
+render();
+</script></body></html>
